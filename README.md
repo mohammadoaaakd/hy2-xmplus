@@ -10,3 +10,7 @@ hs
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/xray.sh)
 ```
 xr
+## Install Sub-Bridge (XMPlus)
+
+```bash
+bash <(curl -Ls [https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/bridge.sh](https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/bridge.sh))
