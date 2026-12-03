@@ -9,3 +9,4 @@ hs
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/xray.sh)
 ```
+xr
