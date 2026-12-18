@@ -16,3 +16,7 @@ xr
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/bridge.sh)
 ```
 bridge
+
+## Manage & Update Hysteria 2
+
+bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/manage.sh)
