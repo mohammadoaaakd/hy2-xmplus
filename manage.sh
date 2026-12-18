@@ -4,6 +4,9 @@ set -e
 CONF="/etc/hysteria/98.yaml"
 SERVICE="hysteria-server@98"
 LOG_FILE="/var/log/hysteria-users.log"
+HY_PORT="8005"
+IPSET_NAME="iran_ips"
+IPVERSE_URL="https://raw.githubusercontent.com/ipverse/rir-ip/master/country/ir/ipv4-aggregated.txt"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -241,6 +244,59 @@ view_logs() {
   esac
 }
 
+manage_iran_firewall() {
+  echo "1) فعال‌سازی محدودیت پورت ${HY_PORT} UDP فقط برای IP ایران (ipverse)"
+  echo "2) غیرفعال‌سازی محدودیت و باز کردن پورت ${HY_PORT} برای همه"
+  echo "3) نمایش وضعیت فعلی فایروال و لیست IP ایران"
+  read -rp "انتخاب: " fw_choice
+  case "$fw_choice" in
+    1)
+      echo -e "${YELLOW}در حال نصب پیش‌نیازها و دانلود لیست IP ایران...${NC}"
+      apt update -qq && apt install -y ipset curl iptables-persistent >/dev/null
+      ipset create "$IPSET_NAME" hash:net -exist
+      ipset flush "$IPSET_NAME"
+      curl -fSL "$IPVERSE_URL" -o /tmp/ir.zone
+      grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$' /tmp/ir.zone | awk -v set="$IPSET_NAME" '{print "add " set " " $1 " -exist"}' | ipset restore
+      COUNT=$(ipset list "$IPSET_NAME" | awk -F': ' '/Number of entries/{print $2}')
+      if [[ -z "$COUNT" || "$COUNT" -lt 100 ]]; then
+        echo -e "${RED}خطا: لیست IP ایران خالی یا ناقص است (تعداد: ${COUNT:-0}). قانون اعمال نشد.${NC}"
+        return
+      fi
+
+      # حذف قوانین تکراری قبلی و اعمال به ترتیب درست
+      while iptables -D INPUT -p udp --dport "$HY_PORT" -m set --match-set "$IPSET_NAME" src -j ACCEPT 2>/dev/null; do :; done
+      while iptables -D INPUT -p udp --dport "$HY_PORT" -j DROP 2>/dev/null; do :; done
+      iptables -I INPUT -p udp --dport "$HY_PORT" -j DROP
+      iptables -I INPUT -p udp --dport "$HY_PORT" -m set --match-set "$IPSET_NAME" src -j ACCEPT
+
+      ipset save > /etc/ipset.conf
+      netfilter-persistent save >/dev/null
+
+      # ثبت بدون تداخل آپدیت هفتگی و بازیابی بعد از ریبوت
+      (crontab -l 2>/dev/null | grep -v "ipverse/rir-ip" | grep -v "@reboot ipset restore < /etc/ipset.conf"; \
+       echo "0 4 * * 1 curl -fsSL $IPVERSE_URL | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$' | awk '{print \"add $IPSET_NAME \" \$1 \" -exist\"}' | ipset restore && ipset save > /etc/ipset.conf"; \
+       echo "@reboot ipset restore < /etc/ipset.conf") | crontab -
+
+      echo -e "${GREEN}فایروال فعال شد! تعداد رنج IP ایران: ${COUNT}${NC}"
+      ;;
+    2)
+      while iptables -D INPUT -p udp --dport "$HY_PORT" -m set --match-set "$IPSET_NAME" src -j ACCEPT 2>/dev/null; do :; done
+      while iptables -D INPUT -p udp --dport "$HY_PORT" -j DROP 2>/dev/null; do :; done
+      netfilter-persistent save >/dev/null
+      echo -e "${GREEN}محدودیت برداشته شد. پورت ${HY_PORT} UDP اکنون برای همه باز است.${NC}"
+      ;;
+    3)
+      echo -e "${YELLOW}--- تعداد IP ایران در ipset ---${NC}"
+      ipset list "$IPSET_NAME" 2>/dev/null | grep "Number of entries" || echo "لیست ساخته نشده"
+      echo -e "${YELLOW}--- قوانین iptables پورت ${HY_PORT} ---${NC}"
+      iptables -L INPUT -n -v --line-numbers | grep "$HY_PORT" || echo "قانونی فعال نیست"
+      echo -e "${YELLOW}--- کرون‌جاب‌های مرتبط ---${NC}"
+      crontab -l 2>/dev/null | grep -E "ipverse|ipset restore" || echo "کرون‌جابی ثبت نشده"
+      ;;
+    *) echo "انتخاب نامعتبر" ;;
+  esac
+}
+
 check_root
 
 # ساخت خودکار دستور کوتاه hm
@@ -262,6 +318,7 @@ while true; do
   echo "4) راه‌اندازی لاگ ۹۰ روزه کاربران (rsyslog + logrotate)"
   echo "5) مشاهده تمیز لاگ کاربران"
   echo "6) وضعیت سرویس و بکاپ سریع کانفیگ"
+  echo "7) محدود کردن پورت ${HY_PORT} فقط به IP ایران (ipset)"
   echo "0) خروج"
   read -rp "انتخاب شما: " opt
   case "$opt" in
@@ -271,6 +328,7 @@ while true; do
     4) setup_logging ;;
     5) view_logs ;;
     6) backup_conf; systemctl status "$SERVICE" --no-pager -l | head -n 15 ;;
+    7) manage_iran_firewall ;;
     0) exit 0 ;;
     *) echo "گزینه نامعتبر" ;;
   esac
