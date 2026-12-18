@@ -242,6 +242,17 @@ view_logs() {
 }
 
 check_root
+
+# ساخت خودکار دستور کوتاه hm
+if [[ ! -f /usr/local/bin/hm ]]; then
+  cat <<'EOF' > /usr/local/bin/hm
+#!/usr/bin/env bash
+bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/manage.sh)
+EOF
+  chmod +x /usr/local/bin/hm
+  echo -e "${GREEN}دستور کوتاه hm فعال شد! دفعات بعد فقط تایپ کن: hm${NC}"
+fi
+
 while true; do
   echo ""
   echo "========== Hysteria 2 Manager (hy2-xmplus) =========="
