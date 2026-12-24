@@ -31,3 +31,9 @@ hm
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/anytls.sh)
 ```
 at
+
+## INSTALL NAVIEPROXY
+```
+ bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/naive.sh)
+ ```
+ nv
