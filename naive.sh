@@ -69,8 +69,7 @@ CADDYFILE       = "/etc/caddy/Caddyfile"
 LOG_FILE        = "/var/log/caddy/naive.log"
 
 SYNC_INTERVAL   = 60
-REPORT_INTERVAL = 30
-ONLINE_TTL      = 120
+REPORT_INTERVAL = 10
 
 RE_USER_ID = re.compile(r"^u(\d+)$")
 
@@ -81,7 +80,7 @@ _recent_online   = {}
 _allowed_ports   = set()
 
 def fetch_json(url, data=None):
-    headers = {"User-Agent": "XMPlus-Naive/1.1"}
+    headers = {"User-Agent": "XMPlus-Naive/1.2"}
     body = None
     method = "GET"
     if data is not None:
@@ -289,14 +288,11 @@ def tail_caddy_log():
         time.sleep(0.5)
 
 def flush_reports():
-    now = time.time()
     with _state_lock:
         traffic_snap = dict(_pending_traffic)
         _pending_traffic.clear()
-        expired = [k for k, ts in _recent_online.items() if now - ts > ONLINE_TTL]
-        for k in expired:
-            del _recent_online[k]
         online_snap = list(_recent_online.keys())
+        _recent_online.clear()
 
     online_by_node = {}
     for nid, uid, ip in online_snap:
@@ -433,7 +429,7 @@ PY
 while true; do
     clear
     echo -e "${CYAN}=========================================${NC}"
-    echo -e "${CYAN}   NaïveProxy + XMPlus Multi-Node v1.1   ${NC}"
+    echo -e "${CYAN}   NaïveProxy + XMPlus Multi-Node v1.2   ${NC}"
     echo -e "${CYAN}=========================================${NC}"
     echo -e " Caddy (Naive)  : $(get_status naive-server)"
     echo -e " XMPlus Bridge  : $(get_status naive-xmplus-bridge)"
@@ -545,7 +541,7 @@ PY
 )
         if [[ -n "$EX_HOST" && -n "$EX_KEY" && -n "$EX_IDS" && -n "$EX_DOM" ]]; then
             write_bridge_script "$EX_HOST" "$EX_KEY" "$EX_IDS" "$EX_DOM"
-            echo -e "${GREEN}Bridge updated to v1.1 (existing config preserved).${NC}"
+            echo -e "${GREEN}Bridge updated to v1.2 (existing config preserved).${NC}"
         else
             echo -e "${YELLOW}Could not auto-read existing config; xmplus_bridge.py left unchanged.${NC}"
         fi
@@ -556,7 +552,7 @@ PY
     exit 0
 fi
 
-echo -e "${CYAN}=== NaïveProxy + XMPlus Multi-Node Installer (v1.1) ===${NC}"
+echo -e "${CYAN}=== NaïveProxy + XMPlus Multi-Node Installer (v1.2) ===${NC}"
 read -p "Enter XMPlus API Host (e.g. https://panel.gameping.top): " API_HOST
 read -p "Enter XMPlus API Key: " API_KEY
 read -p "Enter Node IDs separated by comma (e.g. 46): " NODE_IDS_INPUT
@@ -586,4 +582,4 @@ systemctl enable --now naive-xmplus-bridge
 systemctl enable --now naive-server
 sleep 3
 
-echo -e "${GREEN}NaïveProxy v1.1 installation complete! Type 'nv' to open the manager.${NC}"
+echo -e "${GREEN}NaïveProxy v1.2 installation complete! Type 'nv' to open the manager.${NC}"
