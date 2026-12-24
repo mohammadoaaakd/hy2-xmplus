@@ -24,3 +24,8 @@ bridge
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/manage.sh)
 ```
 hm
+
+## Install AnyTLS
+
+```bash
+bash <(curl -Ls [https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/anytls.sh](https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/anytls.sh))
