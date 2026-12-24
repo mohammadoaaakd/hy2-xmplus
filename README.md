@@ -18,7 +18,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main
 bridge
 
 
-## Manage & Update Hysteria 2
+## Manage & Update Hysteria 2  dns shekan
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/mohammadoaaakd/hy2-xmplus/main/manage.sh)
